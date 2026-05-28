@@ -1,0 +1,26 @@
+[Unit]
+Description=Signal360 News Intelligence Server
+After=network.target
+
+[Service]
+Type=simple
+User=signal360
+WorkingDirectory=/opt/signal360
+ExecStart=/usr/bin/python3 server.py serve --port 8080 --refresh 900
+Restart=on-failure
+RestartSec=5
+
+# Secrets — set these before starting the service
+Environment=SIGNAL360_ADMIN_TOKEN=REPLACE_WITH_STRONG_RANDOM_TOKEN
+Environment=SIGNAL360_ALLOWED_ORIGIN=https://yourdomain.com
+Environment=SIGNAL360_MAX_STORY_AGE_HOURS=24
+Environment=SIGNAL360_REFRESH_INTERVAL_SECONDS=900
+
+# Harden the process
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ReadWritePaths=/opt/signal360
+
+[Install]
+WantedBy=multi-user.target

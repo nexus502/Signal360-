@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Grievance | Signal360</title>
+    <link rel="stylesheet" href="styles.css?v=20260521-science-tech">
+  </head>
+  <body>
+    <header class="topbar">
+      <a class="brand" href="index.html"><span class="brand-mark">S360</span><span><strong>Signal360</strong><small>News intelligence</small></span></a>
+    </header>
+    <main class="policy-page">
+      <p class="kicker">Grievance redressal</p>
+      <h1>A transparent process for complaints, corrections, and takedown requests.</h1>
+      <section>
+        <h2>Process</h2>
+        <ul>
+          <li>Appoint an India-based grievance officer before public launch.</li>
+          <li>Acknowledge complaints quickly and resolve eligible grievances within the required timeline.</li>
+          <li>Maintain a record of correction, takedown, and escalation decisions.</li>
+          <li>Route copyright complaints into a publisher-friendly review and licensing workflow.</li>
+        </ul>
+      </section>
+      <section>
+        <h2>Submit a grievance</h2>
+        <form class="request-form" id="grievanceForm">
+          <label>
+            Request type
+            <select name="request_type">
+              <option>General complaint</option>
+              <option>Takedown request</option>
+              <option>Copyright or licensing</option>
+              <option>Privacy request</option>
+              <option>Correction escalation</option>
+              <option>Legal review</option>
+            </select>
+          </label>
+          <label>
+            Name
+            <input name="requester_name" type="text" placeholder="Your name">
+          </label>
+          <label>
+            Email
+            <input name="requester_email" type="email" placeholder="you@signal360.local">
+          </label>
+          <label>
+            Related URL
+            <input name="related_url" type="url" placeholder="https://">
+          </label>
+          <label>
+            Details
+            <textarea name="details" required minlength="12" placeholder="Describe the grievance, requested action, and supporting context."></textarea>
+          </label>
+          <button type="submit">Submit grievance</button>
+          <p class="form-status" data-form-status></p>
+        </form>
+      </section>
+    </main>
+    <script src="compliance.js?v=20260521-science-tech"></script>
+  </body>
+</html>

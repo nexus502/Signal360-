@@ -1,0 +1,10 @@
+# Signal360 MVP — Python standard library only (no third-party packages required).
+# Minimum supported Python version: 3.11
+#
+# When you graduate from the MVP server to a production stack, add here:
+#   fastapi>=0.111
+#   uvicorn[standard]>=0.29
+#   sqlalchemy>=2.0
+#   alembic>=1.13
+#   httpx>=0.27          # async RSS fetching
+#   apscheduler>=3.10    # scheduled ingest jobs

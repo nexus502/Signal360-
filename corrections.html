@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Corrections | Signal360</title>
+    <link rel="stylesheet" href="styles.css?v=20260521-science-tech">
+  </head>
+  <body>
+    <header class="topbar">
+      <a class="brand" href="index.html"><span class="brand-mark">S360</span><span><strong>Signal360</strong><small>News intelligence</small></span></a>
+    </header>
+    <main class="policy-page">
+      <p class="kicker">Corrections</p>
+      <h1>Clear updates, visible fixes, and accountable story history.</h1>
+      <section>
+        <h2>Correction policy</h2>
+        <ul>
+          <li>Material errors are corrected promptly with a visible note on the story cluster.</li>
+          <li>Developing stories are updated as new credible information appears.</li>
+          <li>Disputed claims remain labeled until confirmed by reliable sources.</li>
+          <li>Readers can send correction requests through the grievance and contact process.</li>
+        </ul>
+      </section>
+      <section>
+        <h2>Request a correction</h2>
+        <form class="request-form" id="correctionForm">
+          <label>
+            Story ID or URL
+            <input name="story_id" type="text" placeholder="trade-policy or story URL">
+          </label>
+          <label>
+            Email
+            <input name="requester_email" type="email" placeholder="you@signal360.local">
+          </label>
+          <label>
+            Evidence URL
+            <input name="evidence_url" type="url" placeholder="https://">
+          </label>
+          <label>
+            What should be corrected?
+            <textarea name="issue" required minlength="12" placeholder="Describe the factual issue and the correction requested."></textarea>
+          </label>
+          <button type="submit">Submit correction</button>
+          <p class="form-status" data-form-status></p>
+        </form>
+      </section>
+    </main>
+    <script src="compliance.js?v=20260521-science-tech"></script>
+  </body>
+</html>

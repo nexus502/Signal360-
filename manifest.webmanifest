@@ -1,0 +1,9 @@
+{
+  "name": "Signal360",
+  "short_name": "Signal360",
+  "description": "India-first global news intelligence dashboard.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#fbfcfd",
+  "theme_color": "#17191f"
+}

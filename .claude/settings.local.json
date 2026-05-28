@@ -1,0 +1,9 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(start /b py -3 server.py serve --port 7070)",
+      "Bash(ping -n 4 127.0.0.1)",
+      "Bash(py -3 -c \"import urllib.request,json; print\\(json.loads\\(urllib.request.urlopen\\('http://127.0.0.1:7070/api/health',timeout=3\\).read\\(\\)\\)\\)\")"
+    ]
+  }
+}

@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Signal360 is an India-first global news intelligence dashboard for story clusters, source comparison, explainers, and verification context.">
+    <title>Signal360 | News Intelligence Dashboard</title>
+    <link rel="stylesheet" href="styles.css?v=20260521-location-news">
+    <link rel="manifest" href="manifest.webmanifest">
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "NewsMediaOrganization",
+        "name": "Signal360",
+        "url": "https://signal360.local/",
+        "description": "India-first global news intelligence dashboard with story clusters, source comparison, explainers, and verification context.",
+        "publishingPrinciples": "https://signal360.local/about.html",
+        "correctionsPolicy": "https://signal360.local/corrections.html"
+      }
+    </script>
+  </head>
+  <body>
+    <header class="topbar">
+      <a class="brand" href="index.html" aria-label="Signal360 home">
+        <span class="brand-mark">S360</span>
+        <span>
+          <strong>Signal360</strong>
+          <small>News intelligence</small>
+        </span>
+      </a>
+      <nav class="primary-nav" id="primaryNav" aria-label="Live category filters">
+        <button class="nav-tab active" type="button" data-filter="All">Breaking <span>0</span></button>
+        <button class="nav-tab" type="button" data-filter="India">India <span>0</span></button>
+        <button class="nav-tab" type="button" data-filter="World">World <span>0</span></button>
+        <button class="nav-tab" type="button" data-filter="Business">Business <span>0</span></button>
+        <button class="nav-tab" type="button" data-filter="Sports">Sports <span>0</span></button>
+        <button class="nav-tab" type="button" data-filter="Science">Science <span>0</span></button>
+        <button class="nav-tab" type="button" data-filter="Technology">Tech <span>0</span></button>
+        <button class="nav-tab optional-tab" type="button" data-filter="Explainers" hidden>Explainers <span>0</span></button>
+      </nav>
+      <div class="top-actions">
+        <a class="admin-link" href="admin.html">Newsroom</a>
+        <button class="subscribe-button" type="button">Morning Brief</button>
+      </div>
+    </header>
+
+    <main>
+      <section class="hero-dashboard" aria-labelledby="page-title">
+        <div class="hero-copy">
+          <p class="kicker">India-first global news intelligence</p>
+          <h1 id="page-title">Every major story. Multiple sources. One clear view.</h1>
+          <p class="hero-text">Signal360 clusters reliable coverage, explains why each story matters, and sends readers back to original publishers.</p>
+        </div>
+
+        <aside class="signal-panel" aria-label="Live signal summary">
+          <div class="signal-grid" aria-hidden="true">
+            <span></span><span></span><span></span><span></span><span></span><span></span>
+            <span></span><span></span><span></span><span></span><span></span><span></span>
+          </div>
+          <div class="signal-stats">
+            <div>
+              <strong id="sourceUpdateCount">0</strong>
+              <span>source updates</span>
+            </div>
+            <div>
+              <strong id="clusterCount">0</strong>
+              <span>clustered stories</span>
+            </div>
+            <div>
+              <strong id="reviewCount">0</strong>
+              <span>human review flags</span>
+            </div>
+          </div>
+          <div class="source-mix" id="sourceMix" aria-label="Live source mix"></div>
+        </aside>
+      </section>
+
+      <section class="dashboard-shell">
+        <aside class="filters" aria-label="Dashboard filters">
+          <div class="section-heading">
+            <p>Focus</p>
+            <h2>My Briefing</h2>
+          </div>
+          <div class="filter-group" role="group" aria-label="Regions">
+            <button class="filter-pill active" type="button" data-filter="All">All <span>0</span></button>
+            <button class="filter-pill" type="button" data-filter="India">India <span>0</span></button>
+            <button class="filter-pill" type="button" data-filter="World">World <span>0</span></button>
+            <button class="filter-pill" type="button" data-filter="Business">Business <span>0</span></button>
+            <button class="filter-pill" type="button" data-filter="Sports">Sports <span>0</span></button>
+            <button class="filter-pill" type="button" data-filter="Science">Science <span>0</span></button>
+            <button class="filter-pill" type="button" data-filter="Policy">Policy <span>0</span></button>
+            <button class="filter-pill" type="button" data-filter="Technology">Tech <span>0</span></button>
+          </div>
+          <div class="location-panel" aria-label="Location based news">
+            <label for="locationSelect">Local news</label>
+            <select id="locationSelect">
+              <option value="All">All locations</option>
+            </select>
+            <div class="location-chips" id="locationChips"></div>
+          </div>
+          <div class="trust-meter">
+            <span>Verification mix</span>
+            <div class="meter">
+              <span class="verified"></span>
+              <span class="developing"></span>
+              <span class="review"></span>
+            </div>
+            <dl>
+              <div><dt>Verified</dt><dd id="verifiedPercent">0%</dd></div>
+              <div><dt>Developing</dt><dd id="developingPercent">0%</dd></div>
+              <div><dt>Review</dt><dd id="reviewPercent">0%</dd></div>
+            </dl>
+          </div>
+        </aside>
+
+        <section class="main-feed" id="breaking" aria-labelledby="breaking-title">
+          <div class="feed-header">
+            <div>
+              <p class="kicker">Breaking now</p>
+              <h2 id="breaking-title">Highest priority clusters</h2>
+            </div>
+            <label class="search-box">
+              <span>Search</span>
+              <input id="searchInput" type="search" placeholder="Topic, region, source signal">
+            </label>
+          </div>
+
+          <div class="trends-rail" id="trendsRail" aria-label="Top trends from live feeds"></div>
+
+          <div class="story-grid" id="storyGrid"></div>
+        </section>
+      </section>
+
+      <section class="story-detail" id="storyDetail" aria-live="polite"></section>
+
+      <section class="topic-band" id="india" aria-labelledby="india-title">
+        <div class="section-heading">
+          <p>National desk</p>
+          <h2 id="india-title">Top India stories</h2>
+        </div>
+        <div class="topic-grid" id="indiaStories"></div>
+      </section>
+
+      <section class="split-band" id="world">
+        <div>
+          <p class="kicker">International</p>
+          <h2>World events from live sources</h2>
+          <p id="worldSummary">Run RSS ingestion to populate international clusters.</p>
+        </div>
+        <div class="angle-table" id="worldStories" role="table" aria-label="World story list"></div>
+      </section>
+
+      <section class="topic-band" id="business" aria-labelledby="business-title">
+        <div class="section-heading">
+          <p>Business</p>
+          <h2 id="business-title">Markets, companies, economy</h2>
+        </div>
+        <div class="market-strip" id="businessStories"></div>
+      </section>
+
+      <section class="topic-band" id="sports" aria-labelledby="sports-title">
+        <div class="section-heading">
+          <p>Sports</p>
+          <h2 id="sports-title">Matches, leagues, athletes</h2>
+        </div>
+        <div class="topic-grid" id="sportsStories"></div>
+      </section>
+
+      <section class="topic-band" id="science-tech" aria-labelledby="science-tech-title">
+        <div class="section-heading">
+          <p>Science and tech</p>
+          <h2 id="science-tech-title">Research, space, AI, gadgets</h2>
+        </div>
+        <div class="topic-grid" id="scienceTechStories"></div>
+      </section>
+
+      <section class="explainer-band" id="explainers" hidden>
+        <div>
+          <p class="kicker">Explainers</p>
+          <h2>Editor-written explainers</h2>
+        </div>
+        <div class="explainer-list" id="explainerStories"></div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div>
+        <strong>Signal360</strong>
+        <p>This prototype shows the product shape: source clusters, neutral summaries, timelines, and trust controls.</p>
+      </div>
+      <nav aria-label="Legal and company links">
+        <a href="about.html">About</a>
+        <a href="corrections.html">Corrections</a>
+        <a href="privacy.html">Privacy</a>
+        <a href="grievance.html">Grievance</a>
+      </nav>
+    </footer>
+
+    <script src="data.js?v=20260521-location-news"></script>
+    <script src="app.js?v=20260521-location-news"></script>
+  </body>
+</html>

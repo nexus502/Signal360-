@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex">
+    <title>Newsroom Queue | Signal360</title>
+    <link rel="stylesheet" href="styles.css?v=20260521-science-tech">
+  </head>
+  <body>
+    <header class="topbar">
+      <a class="brand" href="index.html" aria-label="Signal360 home">
+        <span class="brand-mark">S360</span>
+        <span>
+          <strong>Signal360</strong>
+          <small>Newsroom</small>
+        </span>
+      </a>
+      <nav class="primary-nav" aria-label="Primary navigation">
+        <a href="index.html">Dashboard</a>
+        <a href="about.html">Editorial policy</a>
+        <a href="corrections.html">Corrections</a>
+        <a href="grievance.html">Grievance</a>
+      </nav>
+      <div class="top-actions">
+        <button class="subscribe-button" type="button">Push alert</button>
+      </div>
+    </header>
+
+    <main class="admin-layout">
+      <section class="admin-hero">
+        <div>
+          <p class="kicker">Editor dashboard</p>
+          <h1>Review clusters before they become the public brief.</h1>
+          <p>Prioritize high-impact stories, catch sensitive claims, compare source angles, and keep the correction trail visible.</p>
+        </div>
+        <div class="admin-stats">
+          <div><strong id="queueTotal">0</strong><span>clusters</span></div>
+          <div><strong id="reviewTotal">0</strong><span>review flags</span></div>
+          <div><strong id="publishTotal">0</strong><span>ready</span></div>
+        </div>
+      </section>
+
+      <section class="admin-board">
+        <div>
+          <div class="admin-filter-bar">
+            <select id="queueFilter" aria-label="Queue filter">
+              <option value="all">All stories</option>
+              <option value="needs-review">Needs review</option>
+              <option value="high-risk">High risk</option>
+              <option value="low-confidence">Low confidence classification</option>
+              <option value="single-source">Single source</option>
+              <option value="possible-duplicate">Possible duplicate</option>
+              <option value="source-error">Source error</option>
+            </select>
+          </div>
+          <div class="queue-list" id="queueList" aria-label="Incoming story queue"></div>
+        </div>
+        <aside class="editor-panel" id="editorPanel" aria-live="polite"></aside>
+      </section>
+
+      <section class="audit-board" aria-labelledby="auditTitle">
+        <div class="feed-header">
+          <div>
+            <p class="kicker">Operations</p>
+            <h2 id="auditTitle">Compliance and source audit</h2>
+          </div>
+          <button class="text-button" type="button" id="refreshAudit">Refresh audit</button>
+        </div>
+        <div class="audit-grid" id="auditGrid"></div>
+      </section>
+    </main>
+
+    <script src="data.js?v=20260521-science-tech"></script>
+    <script>
+      // Page-level auth gate blocks the UI before any admin JS runs.
+      // The full token check is still enforced server-side on every API call.
+      (function () {
+        var token = localStorage.getItem("signal360_admin_token") || "";
+        if (!token) {
+          var isLocal = ["127.0.0.1", "localhost"].indexOf(location.hostname) >= 0;
+          document.querySelector("main").style.display = "none";
+          var gate = document.createElement("div");
+          gate.className = "auth-gate";
+          gate.innerHTML =
+            '<div class="auth-gate-card">' +
+            '<p class="kicker">Signal360 Newsroom</p>' +
+            '<h2>Enter admin token</h2>' +
+            '<p>Set <code>SIGNAL360_ADMIN_TOKEN</code> on the server and paste the value below.</p>' +
+            (isLocal ? '<p class="dev-token-hint">Local dev token: <code>dev-admin-token</code></p>' : '') +
+            '<div class="auth-row">' +
+            '<input id="gateToken" type="password" placeholder="Admin token" autocomplete="current-password">' +
+            '<button type="button" id="gateSubmit">Unlock</button>' +
+            '</div>' +
+            '<p id="gateError" style="color:var(--danger,#be123c);margin-top:.5rem"></p>' +
+            '</div>';
+          document.body.appendChild(gate);
+          document.getElementById("gateSubmit").addEventListener("click", function () {
+            var val = document.getElementById("gateToken").value.trim();
+            if (!val) return;
+            fetch("/api/admin/audit", { headers: { Authorization: "Bearer " + val } })
+              .then(function (r) {
+                if (r.ok) {
+                  localStorage.setItem("signal360_admin_token", val);
+                  gate.remove();
+                  document.querySelector("main").style.display = "";
+                } else {
+                  document.getElementById("gateError").textContent = "Invalid token - check SIGNAL360_ADMIN_TOKEN on the server.";
+                }
+              })
+              .catch(function () {
+                // Server not running: store token anyway and let admin.js handle it gracefully.
+                localStorage.setItem("signal360_admin_token", val);
+                gate.remove();
+                document.querySelector("main").style.display = "";
+              });
+          });
+          document.getElementById("gateToken").addEventListener("keydown", function (e) {
+            if (e.key === "Enter") document.getElementById("gateSubmit").click();
+          });
+        }
+      })();
+    </script>
+    <script src="admin.js?v=20260521-science-tech"></script>
+  </body>
+</html>
