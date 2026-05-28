@@ -1,0 +1,28 @@
+# Never bake the live database into the image
+*.sqlite3
+*.sqlite
+*.db
+
+# Python cache
+__pycache__/
+*.pyc
+*.pyo
+
+# Logs
+*.log
+
+# Git
+.git/
+.gitignore
+
+# Dev tools
+debug_audit.py
+.claude/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Secrets
+.env
+.env.*

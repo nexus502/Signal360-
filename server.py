@@ -20,7 +20,8 @@ from urllib.parse import urlparse
 
 
 ROOT = Path(__file__).resolve().parent
-DB_PATH = ROOT / "signal360.sqlite3"
+_db_env = os.environ.get("SIGNAL360_DB_PATH", "")
+DB_PATH = Path(_db_env) if _db_env else ROOT / "signal360.sqlite3"
 
 _ENV_TOKEN = os.environ.get("SIGNAL360_ADMIN_TOKEN", "")
 _INSECURE_DEFAULT = not _ENV_TOKEN

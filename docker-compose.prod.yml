@@ -1,0 +1,44 @@
+# Production overlay — use with:
+#   docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d
+#
+# Adds nginx reverse proxy + Let's Encrypt SSL via certbot.
+# Requires DOMAIN and EMAIL env vars to be set before first run:
+#   export DOMAIN=yourdomain.com EMAIL=you@example.com
+
+services:
+  signal360:
+    ports: []            # Don't expose Python server directly; nginx handles it
+    environment:
+      SIGNAL360_ADMIN_TOKEN: "${SIGNAL360_ADMIN_TOKEN}"
+      SIGNAL360_ALLOWED_ORIGIN: "https://${DOMAIN}"
+      SIGNAL360_PUBLIC_BASE_URL: "https://${DOMAIN}"
+
+  nginx:
+    image: nginx:alpine
+    container_name: signal360_nginx
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./deploy/nginx-docker.conf:/etc/nginx/conf.d/signal360.conf:ro
+      - certbot_www:/var/www/certbot:ro
+      - certbot_certs:/etc/letsencrypt:ro
+    depends_on:
+      - signal360
+
+  certbot:
+    image: certbot/certbot
+    container_name: signal360_certbot
+    volumes:
+      - certbot_www:/var/www/certbot
+      - certbot_certs:/etc/letsencrypt
+    # Run once to get a cert, then renew monthly via cron
+    entrypoint: >
+      sh -c "certbot certonly --webroot -w /var/www/certbot
+             -d ${DOMAIN} -d www.${DOMAIN}
+             --email ${EMAIL} --agree-tos --non-interactive"
+
+volumes:
+  certbot_www:
+  certbot_certs:

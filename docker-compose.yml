@@ -1,0 +1,32 @@
+services:
+  signal360:
+    build: .
+    container_name: signal360
+    restart: unless-stopped
+    ports:
+      - "8080:8080"          # Change left side to expose on a different host port
+    volumes:
+      - signal360_data:/data  # SQLite database persists here
+    environment:
+      # REQUIRED — change before exposing to the internet
+      SIGNAL360_ADMIN_TOKEN: "dev-admin-token"
+
+      # REQUIRED for production — set to your public URL
+      SIGNAL360_ALLOWED_ORIGIN: ""
+
+      # Database location inside the container (matches the volume mount)
+      SIGNAL360_DB_PATH: "/data/signal360.sqlite3"
+
+      # How often to re-ingest RSS feeds (seconds). 900 = 15 min.
+      SIGNAL360_REFRESH_INTERVAL_SECONDS: "900"
+
+      # Drop stories older than this many hours from the feed
+      SIGNAL360_MAX_STORY_AGE_HOURS: "24"
+
+      # Set to your public base URL for sitemap / canonical links
+      SIGNAL360_PUBLIC_BASE_URL: "https://yourdomain.com"
+
+      PORT: "8080"
+
+volumes:
+  signal360_data:
