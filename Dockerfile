@@ -15,4 +15,7 @@ USER signal360
 
 EXPOSE 8080
 
+HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
+  CMD python3 -c "import urllib.request; urllib.request.urlopen('http://localhost:8080/api/health', timeout=4)"
+
 ENTRYPOINT ["sh", "deploy/entrypoint.sh"]

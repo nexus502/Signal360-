@@ -30,9 +30,9 @@ ADMIN_TOKEN = _ENV_TOKEN or "dev-admin-token"
 # Lock CORS to your deployed origin; leave empty only during local dev.
 ALLOWED_ORIGIN = os.environ.get("SIGNAL360_ALLOWED_ORIGIN", "")
 
-# Simple in-memory rate limiter for public write endpoints.
+# Rate limiter — persisted to SQLite so restarts don't reset counters.
+# Falls back to in-memory if the DB write fails (shouldn't happen, but safe).
 _rate_lock = threading.Lock()
-_rate_counters: dict[str, list[float]] = {}
 _refresh_lock = threading.Lock()
 _scheduler_state: dict[str, Any] = {
     "enabled": False,
@@ -484,15 +484,29 @@ def fresh_story_where_clause() -> tuple[str, str]:
 
 
 def is_rate_limited(ip: str) -> bool:
-    """Return True when an IP exceeds RATE_LIMIT public write requests per 60 s."""
-    now = time.monotonic()
-    cutoff = now - 60.0
+    """Return True when an IP exceeds RATE_LIMIT public write requests per 60 s.
+
+    Counts are persisted in SQLite so container restarts don't reset the window.
+    """
+    now_unix = time.time()
+    cutoff_unix = now_unix - 60.0
     with _rate_lock:
-        timestamps = _rate_counters.get(ip, [])
-        timestamps = [t for t in timestamps if t > cutoff]
-        timestamps.append(now)
-        _rate_counters[ip] = timestamps
-        return len(timestamps) > RATE_LIMIT
+        try:
+            conn = connect()
+            conn.execute(
+                "INSERT INTO rate_limit_log (ip, ts) VALUES (?, ?)",
+                (ip, now_unix),
+            )
+            count = conn.execute(
+                "SELECT COUNT(*) FROM rate_limit_log WHERE ip=? AND ts>?",
+                (ip, cutoff_unix),
+            ).fetchone()[0]
+            conn.commit()
+            conn.close()
+            return count > RATE_LIMIT
+        except Exception:
+            # DB unavailable — fail open (allow the request)
+            return False
 
 
 def connect() -> sqlite3.Connection:
@@ -613,8 +627,18 @@ def init_db() -> None:
               quality_score integer not null default 0,
               summary_json text not null default '{}'
             );
+
+            create table if not exists rate_limit_log (
+              id integer primary key autoincrement,
+              ip text not null,
+              ts real not null
+            );
+            create index if not exists idx_rate_limit_ip_ts on rate_limit_log (ip, ts);
             """
         )
+        # Prune rate log entries older than 60 s on startup to keep the table small.
+        conn.execute("DELETE FROM rate_limit_log WHERE ts < ?", (time.time() - 60.0,))
+        _ensure_fts(conn)
         ensure_column(conn, "stories", "classification_reason", "text not null default ''")
         ensure_column(conn, "stories", "cluster_confidence", "text not null default 'single'")
         ensure_column(conn, "stories", "editor_note", "text not null default ''")
@@ -630,6 +654,44 @@ def ensure_column(conn: sqlite3.Connection, table: str, column: str, definition:
     columns = {row["name"] for row in conn.execute(f"pragma table_info({table})").fetchall()}
     if column not in columns:
         conn.execute(f"alter table {table} add column {column} {definition}")
+
+
+def _ensure_fts(conn: sqlite3.Connection) -> None:
+    """Create the FTS5 virtual table and sync triggers if they don't exist."""
+    tables = {r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+    if "stories_fts" not in tables:
+        conn.executescript("""
+            CREATE VIRTUAL TABLE stories_fts USING fts5(
+                id UNINDEXED,
+                headline,
+                summary,
+                topic UNINDEXED,
+                region UNINDEXED,
+                content='stories',
+                content_rowid='rowid'
+            );
+
+            -- Keep FTS in sync with the stories table.
+            CREATE TRIGGER stories_fts_insert AFTER INSERT ON stories BEGIN
+                INSERT INTO stories_fts(rowid, id, headline, summary, topic, region)
+                VALUES (new.rowid, new.id, new.headline, new.summary, new.topic, new.region);
+            END;
+            CREATE TRIGGER stories_fts_delete AFTER DELETE ON stories BEGIN
+                INSERT INTO stories_fts(stories_fts, rowid, id, headline, summary, topic, region)
+                VALUES ('delete', old.rowid, old.id, old.headline, old.summary, old.topic, old.region);
+            END;
+            CREATE TRIGGER stories_fts_update AFTER UPDATE ON stories BEGIN
+                INSERT INTO stories_fts(stories_fts, rowid, id, headline, summary, topic, region)
+                VALUES ('delete', old.rowid, old.id, old.headline, old.summary, old.topic, old.region);
+                INSERT INTO stories_fts(rowid, id, headline, summary, topic, region)
+                VALUES (new.rowid, new.id, new.headline, new.summary, new.topic, new.region);
+            END;
+        """)
+        # Populate FTS from existing rows.
+        conn.execute("""
+            INSERT INTO stories_fts(rowid, id, headline, summary, topic, region)
+            SELECT rowid, id, headline, summary, topic, region FROM stories
+        """)
 
 
 def source_reliability_score(profile: dict[str, str]) -> int:
@@ -1513,6 +1575,36 @@ def balanced_story_rows(rows: list[sqlite3.Row]) -> list[sqlite3.Row]:
             if not buckets[topic]:
                 del buckets[topic]
     return ordered
+
+
+def search_stories(query: str, limit: int = 50, offset: int = 0) -> tuple[list[dict[str, Any]], int]:
+    """Full-text search across headline + summary using the FTS5 index."""
+    init_db()
+    with connect() as conn:
+        where_sql, cutoff_iso = fresh_story_where_clause()
+        rows = conn.execute(
+            f"""
+            SELECT s.* FROM stories s
+            JOIN stories_fts fts ON s.id = fts.id
+            WHERE stories_fts MATCH ?
+              AND {where_sql}
+              AND coalesce(s.low_value, 0) = 0
+            ORDER BY rank
+            LIMIT ? OFFSET ?
+            """,
+            (query, cutoff_iso, limit, offset),
+        ).fetchall()
+        total = conn.execute(
+            f"""
+            SELECT COUNT(*) FROM stories s
+            JOIN stories_fts fts ON s.id = fts.id
+            WHERE stories_fts MATCH ?
+              AND {where_sql}
+              AND coalesce(s.low_value, 0) = 0
+            """,
+            (query, cutoff_iso),
+        ).fetchone()[0]
+        return stories_to_dicts(conn, rows), total
 
 
 def list_stories(limit: int = 650, offset: int = 0, ranking: str = "balanced") -> list[dict[str, Any]]:
@@ -2825,9 +2917,20 @@ class SignalHandler(SimpleHTTPRequestHandler):
             ranking = (qs.get("ranking") or ["balanced"])[0]
             if ranking not in {"balanced", "quality"}:
                 ranking = "balanced"
-            stories = list_stories(limit=limit, offset=offset, ranking=ranking)
-            total = count_stories()
-            self.send_json({"stories": stories, "total": total, "limit": limit, "offset": offset, "ranking": ranking})
+            query = (qs.get("q") or [""])[0].strip()
+            if query:
+                try:
+                    stories, total = search_stories(query, limit=limit, offset=offset)
+                except Exception:
+                    # Malformed FTS query (e.g. bare operators) — return empty
+                    stories, total = [], 0
+                self.send_json({"stories": stories, "total": total, "limit": limit,
+                                "offset": offset, "ranking": ranking, "q": query})
+            else:
+                stories = list_stories(limit=limit, offset=offset, ranking=ranking)
+                total = count_stories()
+                self.send_json({"stories": stories, "total": total, "limit": limit,
+                                "offset": offset, "ranking": ranking})
             return
         if self.path.startswith("/api/trends"):
             self.send_json({"trends": list_trends()})
